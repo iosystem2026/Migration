@@ -1,0 +1,365 @@
+우선 기본적인 옮겨야 할대상이 안착할 환경부터 세팅을 하고 시작해야 하지 않겠어. 
+어떤 환경으로 옮겨야 할지 준비도 않된상태에서 이전을 할수는 없잖아. 
+기존 회사 인프라지원팀에서 사전 옮겨야 할 기준의 스펙을 미리 지정해서 정해준다면 
+그대로 옮기면 돼지만 그렇지 않을 경우가 태반이야. 그럼 사전에 내가 한국기업에서 
+사용하는 범용스펙으로 미리 준비해서 가야 하지 않을까? 그래서 가능하면 다음과 같은 
+스펙으로 미리 준비하고 가려고 그쪽 회사에서 준비된 버전과 스펙이 있으면 그때가서 
+조정하면 되니까 말야.
+•Backend: Spring Boot 3.3.x + Java 17
+•Frontend: Vue 3 (Vite) + Element Plus
+•Database: MariaDB 11.x
+•ORM: MyBatis 
+
+
+[요구사항: C# WinForms 마이그레이션용 초기 표준 환경 구축]
+
+아래 명시된 버전 스펙을 100% 준수하여, 백엔드와 프론트엔드의 프로젝트 초기 뼈대(Boilerplate) 구조를 아래 대상 디렉토리에 생성해 줘.
+최상위 폴더 - D:\private\logistics\Migration
+프로젝트관련 문서 - D:\private\logistics\Migration\docs
+백앤드 폴더 - D:\private\logistics\Migration\backend
+프런트앤드 폴더 - D:\private\logistics\Migration\frontend
+
+1. 백엔드 세팅 (Spring Boot + Maven)
+- Java 17 / Spring Boot 3.3.11 / Maven 3.9.x
+- 의존성(Dependencies) 포함: Spring Web, MyBatis Spring Boot Starter 3.0.3, MariaDB Java Client 3.3.x, Lombok
+- 요구 산출물: 표준 `pom.xml` 파일 내용 및 `application.yml` 기본 설정 파일 (MariaDB 연결 및 MyBatis mapper 경로 설정 포함)
+
+2. 프론트엔드 세팅 (Vue 3 + Vite)
+- Node.js 20.x 기준 / Vite 5.x 기반 Vue 3 프로젝트
+- 라이브러리 포함: Element Plus, Axios, Pinia, Vue Router
+- 요구 산출물: `package.json` 파일 내용 및 Vite 설정 파일(`vite.config.js`) 내용
+
+프로젝트 뼈대가 완성된 후 각 파일의 소스 코드를 올바른 폴더 구조 가이드와 함께 작성해서 md 파일로 만들어서  
+D:\private\logistics\Migration\docs 디렉토리에 넣어줘
+
+
+
+[요구사항: 백엔드/프론트엔드 공통 공통 API 통신 구조 및 예외 처리 구현]
+
+프로젝트 뼈대가 완성되었으니, 대규모 마이그레이션 중 개발 효율을 극대화하기 위한 공통 인터페이스 구조를 구현해 줘.
+
+1. 백엔드 (Java/Spring Boot)
+- 공통 응답 포맷 클래스 생성 (`ApiResponse<T>`: status, message, data 구조)
+- 글로벌 예외 처리기 생성 (`@RestControllerAdvice`를 사용하여 모든 Exception을 `ApiResponse` 포맷으로 변환하여 반환하도록 구현)
+
+2. 프론트엔드 (Vue 3/Axios)
+- Axios 전역 인스턴스 설정 파일 생성 (`src/api/axiosInstance.js`)
+- Vite Proxy 설정인 `/api`를 기본 URL(baseURL)로 지정
+- Axios Request/Response Interceptor를 구현하여 다음 기능 포함:
+  * API 요청 시 화면에 Element Plus의 Loading(로딩 바) 표시
+  * API 응답 완료 시 로딩 바 제거
+  * 서버에서 에러(400, 500 등)가 발생하면 Element Plus의 `ElMessage.error`를 사용해 화면에 에러 메시지를 자동으로 띄우는 로직 구현
+
+위 두 가지 공통 모듈의 소스코드를 작성하여 적용해 줘.
+
+C# WinForms 마이그레이션용 프로젝트 데모를 다음과 같이 진행하고 있는 중이니 우선
+D:\logistics\Migration\docs\project-structure.md 이 파일의 프로젝트 내용을 참고해.
+이관하여 생성될 프로젝트의 전체적인 파일시스템 구조는 아래 와 같아
+최상위 폴더 - D:\logistics\Migration
+프로젝트관련 문서 - D:\logistics\Migration\docs
+백앤드 폴더 - D:\logistics\Migration\backend
+프런트앤드 폴더 - D:\logistics\Migration\frontend
+현재는 이전하게 될 프로젝트의 기본 표준 환경과 공통으로 사용하게 될 통신방식, 메시지처리만을
+구현 해 놓은 상태야 우선 현재 상황을 분석하고 내가 요구하는 사항에 맞게 변환 작업을 진행해줘
+
+분석 결과 기존 상태:
+Backend: ApiResponse/GlobalExceptionHandler 공통 모듈, pom.xml, application.yml만 존재. 컨트롤러, 서비스, 매퍼, 메인 클래스, 엔티티 등 핵심 비즈니스 로직이 전혀 없어 구동 불가능한 상태.
+Frontend: axiosInstance.js, ManageClients.vue(UI 스텁)만 존재. main.js, App.vue, 라우터 등 앱 쉘 및 실제 API 연동이 없어 역시 구동 불가능.
+변환 완료
+Backend (D:\logistics\Migration\backend\src\main\java\com\migration\backend\):
+
+MigrationBackendApplication.java — 메인 애플리케이션 클래스
+client/domain/Client.java — 엔티티
+client/controller/ClientController.java — /clients CRUD REST 컨트롤러
+client/service/ClientService + ClientServiceImpl — 서비스 계층
+client/mapper/ClientMapper.java + resources/mapper/ClientMapper.xml — MyBatis 매퍼
+src/main/resources/schema.sql — MariaDB 테이블 스키마
+application.yml — spring.sql.init.schema-locations 추가
+Frontend (D:\logistics\Migration\frontend\src\):
+
+main.js — Vue 3 + Pinia + Vue Router + Element Plus 앱 진입점
+App.vue — 루트 컴포넌트
+router/index.js — / → /manage-clients 리다이렉트
+vite.config.js — Element Plus 자동 임포트 플러그인(unplugin-vue-components, unplugin-auto-import) 추가
+ManageClients.vue — axiosInstance를 통한 실제 CRUD API 연동(추가/수정/삭제/조회)
+package.json — @element-plus/icons-vue, unplugin-* 의존성 추가
+주의사항:
+
+Vite 프록시가 /api prefix를 스트립하여 localhost:8080으로 전달하므로, 백엔드 컨트롤러 경로는 /api/clients 대신 /clients로 조정했습니다.
+프런트엔드 의존성 추가 후 npm install을 실행한 뒤 npm run dev로 구동하세요.
+
+아래 코드는 기변환된 C# WinForm 화면의 버튼 클릭 핸들러와 이벤트를 담당하는 .cs 소스코드야. 
+내부에 들어있는 DB 호출(CRUD) 로직은 Spring Boot 백엔드로 보낼 Axios 비동기 통신 함수(axios.get, axios.post)로 전환해 주고,
+이때 공통쪽에 구현해놓은 Axios 모듈을 이용해서 구현하고 에러처리도 마찬가지로 메시지 공통 부분 함수를 호출해서 처리해줘, 
+폼 입력값들은 Vue3의 ref() 상태 변수로 매핑하여 <script setup> 코드를 완성해 줘
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
+using System.Drawing;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace Hotel_System
+{
+    public partial class ManageClientsForm : Form
+    {
+        Client client = new Client();
+        public ManageClientsForm()
+        {
+            InitializeComponent();
+        }
+
+        private void btnClearFields_Click(object sender, EventArgs e)
+        {
+            tbID.Text = "";
+            tbFirstName.Text = "";
+            tbLastName.Text = "";
+            tbPhone.Text = "";
+            tbCountry.Text = "";
+        }
+
+        private void btnAdd_Click(object sender, EventArgs e)
+        {
+            String fname = tbFirstName.Text;
+            String lname = tbLastName.Text;
+            String phone = tbPhone.Text;
+            String country = tbCountry.Text;
+
+            if(fname.Trim().Equals("") || lname.Trim().Equals("") || phone.Trim().Equals(""))
+            {
+                MessageBox.Show("Required fields - Firstname/Lastname/Phone", "Empty Fields", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            else
+            {
+                Boolean IsInsertedClient = client.InsertClient(fname, lname, phone, country);
+
+                if (IsInsertedClient)
+                {
+                    dgvClients.DataSource = client.GetAllClients();
+                    MessageBox.Show("Client inserted successfully!", "Client Add", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    btnClearFields.PerformClick();
+                }
+                else
+                {
+                    MessageBox.Show("ERROR - Client not inserted!", "Client Add", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+
+            
+        }
+
+        private void ManageClientsForm_Load(object sender, EventArgs e)
+        {
+            dgvClients.DataSource = client.GetAllClients();
+        }
+
+        private void btnEdit_Click(object sender, EventArgs e)
+        {
+            int id;
+            String fname = tbFirstName.Text;
+            String lname = tbLastName.Text;
+            String phone = tbPhone.Text;
+            String country = tbCountry.Text;
+
+            try
+            {
+                id = Convert.ToInt32(tbID.Text);
+
+                if (fname.Trim().Equals("") || lname.Trim().Equals("") || phone.Trim().Equals(""))
+                {
+                    MessageBox.Show("Required fields - Firstname/Lastname/Phone", "Empty Fields", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                else
+                {
+                    Boolean IsUpdatedClient = client.EditClient(id, fname, lname, phone, country);
+
+                    if (IsUpdatedClient)
+                    {
+                        dgvClients.DataSource = client.GetAllClients();
+                        MessageBox.Show("Client updated successfully!", "Client Update", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    else
+                    {
+                        MessageBox.Show("ERROR - Client not updated!", "Client Update", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
+            catch(Exception ex)
+            {
+                MessageBox.Show(ex.Message, "ID error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+
+         
+        }
+
+
+        private void dgvClients_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            tbID.Text = dgvClients.CurrentRow.Cells[0].Value.ToString();
+            tbFirstName.Text = dgvClients.CurrentRow.Cells[1].Value.ToString();
+            tbLastName.Text = dgvClients.CurrentRow.Cells[2].Value.ToString();
+            tbPhone.Text = dgvClients.CurrentRow.Cells[3].Value.ToString();
+            tbCountry.Text = dgvClients.CurrentRow.Cells[4].Value.ToString();
+        }
+
+        private void btnRemove_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                int id = Convert.ToInt32(tbID.Text);
+
+                if (client.RemoveClient(id)) 
+                {
+                    dgvClients.DataSource = client.GetAllClients();
+                    MessageBox.Show("Client deleted successfully!", "Client Delete", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    btnClearFields.PerformClick();
+                }
+                else
+                {
+                    MessageBox.Show("ERROR - Client not deleted!", "Client Delete", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "ID error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+    }
+}
+
+아래 첨부한 C# 클래스는 ADO.NET(MySqlCommand)을 이용해 로우 레벨 SQL 쿼리를 직접 실행하는 레거시 소스코드야. 
+이 로직을 한국 엔터프라이즈 웹 표준인 Java Spring Boot 및 MyBatis 아키텍처로 전면 마이그레이션해줘.
+
+아래 4가지 컴포넌트 파일로 완벽하게 분리하여 각각의 소스코드를 작성해 주어야 해.
+
+1. Controller (@RestController): 
+   - Vue3 클라이언트의 Axios 요청을 받아 처리하는 REST API 엔드포인트 구현 (POST, GET, PUT, DELETE 규칙 준수)
+2. Service (@Service & @ServiceImpl):
+   - 비즈니스 로직 및 트랜잭션(@Transactional) 제어 레이어 분리
+3. Mapper Interface (@Mapper):
+   - MyBatis와 매핑될 자바 인터페이스 구조 정의
+4. MyBatis XML Mapper (XML 파일):
+   - C# 코드 내에 하드코딩되어 있던 SQL 쿼리(INSERT, SELECT, UPDATE, DELETE)들을 
+     MyBatis 사양에 맞는 XML 구조(<insert id="...">, <select id="..." resultType="...">)로 완벽하게 추출 및 이관
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using System.Data;
+using MySql.Data.MySqlClient;
+
+namespace Hotel_System
+{
+
+    /*
+     * class for insert/update/delete/get all client
+     * 
+     * */
+    class Client
+    {
+        DBConnection conn = new DBConnection();
+
+        //insert new client
+        public bool InsertClient(String fname, String lname, String phone, String country)
+        {
+            MySqlCommand command = new MySqlCommand();
+            String queryInsert = "INSERT INTO clients(first_name,last_name,phone,country) VALUES (@fname, @lname, @phone, @country)";
+            command.CommandText = queryInsert;
+            command.Connection = conn.GetConnection();
+
+            command.Parameters.Add("@fname", MySqlDbType.VarChar).Value = fname;
+            command.Parameters.Add("@lname", MySqlDbType.VarChar).Value = lname;
+            command.Parameters.Add("@phone", MySqlDbType.VarChar).Value = phone;
+            command.Parameters.Add("@country", MySqlDbType.VarChar).Value = country;
+
+            conn.OpenConnection();
+            if(command.ExecuteNonQuery() == 1)
+            {
+                conn.CloseConnection();
+                return true;
+            }
+            else
+            {
+                conn.CloseConnection();
+                return false;
+            }
+        }
+
+        //get all clients
+        public DataTable GetAllClients()
+        {
+            MySqlCommand command = new MySqlCommand("SELECT * FROM clients", conn.GetConnection());
+            MySqlDataAdapter adapter = new MySqlDataAdapter();
+            DataTable table = new DataTable();
+
+            adapter.SelectCommand = command;
+            adapter.Fill(table);
+
+            return table;
+        }
+
+        //edit client data
+        public bool EditClient(int id, String fname, String lname, String phone, String country)
+        {
+            MySqlCommand command = new MySqlCommand();
+            String queryUpdate = "UPDATE clients SET first_name=@fname, last_name=@lname, phone=@phone, country=@country WHERE id=@cid";
+            command.CommandText = queryUpdate;
+            command.Connection = conn.GetConnection();
+
+            command.Parameters.Add("@cid", MySqlDbType.Int32).Value = id; 
+            command.Parameters.Add("@fname", MySqlDbType.VarChar).Value = fname;
+            command.Parameters.Add("@lname", MySqlDbType.VarChar).Value = lname;
+            command.Parameters.Add("@phone", MySqlDbType.VarChar).Value = phone;
+            command.Parameters.Add("@country", MySqlDbType.VarChar).Value = country;
+
+            conn.OpenConnection();
+            if (command.ExecuteNonQuery() == 1)
+            {
+                conn.CloseConnection();
+                return true;
+            }
+            else
+            {
+                conn.CloseConnection();
+                return false;
+            }
+        }
+
+        //remove client
+        public bool RemoveClient(int id)
+        {
+            MySqlCommand command = new MySqlCommand();
+            String queryDelete = "DELETE FROM clients WHERE id=@cid";
+            command.CommandText = queryDelete;
+            command.Connection = conn.GetConnection();
+
+            command.Parameters.Add("@cid", MySqlDbType.Int32).Value = id; 
+
+            conn.OpenConnection();
+            if (command.ExecuteNonQuery() == 1)
+            {
+                conn.CloseConnection();
+                return true;
+            }
+            else
+            {
+                conn.CloseConnection();
+                return false;
+            }
+        }
+    }
+}
+
+이번에 추가한 ManageClients.vue 화면에 디자인이 너무 구식이야. 전면적으로 재편해야 겠어.
+레거시의 절대 좌표 배치를 완전히 무시해. 대신 화면 전체를 대기업 관리자 대시보드 사양으로 재디자인해 줘. 
+상단 입력 폼 영역은 로 감싸고, 내부 마진(Padding)과 컴포넌트 간 여백(gap)을 충분히 주어 시각적으로 시원하고 고급스럽게 배치해 줘
+컴포넌트에는 마우스 오버 시 행 강조 속성(hover), 가독성을 높이는 줄무늬 속성(stripe), 그리고 테이블 상단에 정렬 및 필터 기능을 
+자동으로 추가해 줘. 각 컬럼의 너비(width)는 데이터 길이에 맞게 유연하게 분배해 줘
+모든 입력창()에는 적절한 placeholder와 입력 아이콘을 배치하고, CRUD 버튼들은 용도에 맞는 Element Plus 
+테마 색상(조회는 type="primary", 삭제는 type="danger", 초기화는 plain)을 적용하고 텍스트 왼쪽에 적절한 
+아이콘 기호()를 박아 넣어 모던하게 만들어 줘.
